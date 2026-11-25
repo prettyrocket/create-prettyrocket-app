@@ -38,11 +38,13 @@ an app title and whether to create a GitHub repo, then:
    template needs a newer version than that, it installs anyway and warns.
 3. Runs `git init` and makes an initial commit. If the folder is an empty repo you already
    cloned, it commits into that instead and skips the GitHub step.
-4. If you say yes (and the GitHub CLI `gh` is logged in): creates a **public** GitHub repo
-   (Pages on a free plan needs one), enables GitHub Pages and Dependabot security updates, and
-   pushes. The first deploy starts right away; the site appears at
-   `https://<user>.github.io/my-app/`. Then it adds two rulesets to `main`: nobody can delete
-   or force-push it, and changes from anyone but you need a PR that passes CI.
+4. If you say yes (and the GitHub CLI `gh` is logged in), it creates a **public** GitHub repo
+   (Pages on a free plan needs one), then asks separately about each extra (all default to yes):
+   - **GitHub Pages:** enabled before the push, so the first deploy starts right away; the site
+     appears at `https://<user>.github.io/my-app/`.
+   - **Dependabot security updates.**
+   - **Protecting `main`:** two rulesets, so nobody can delete or force-push it, and changes from
+     anyone but you need a PR that passes CI.
 
 Then `cd my-app && npm run dev`, and see `my-app/README.md` for how the app is put together.
 
@@ -71,8 +73,11 @@ npm create prettyrocket-app@latest my-app -- --title "My App" --github
 | `--title <title>` | App title (default: from the directory name)                    |
 | `--no-install`    | Skip `npm install` (and the GitHub step: CI needs the lockfile) |
 | `--no-git`        | Skip `git init` and the initial commit                          |
-| `--github`        | Create the GitHub repo and enable Pages without asking          |
+| `--github`        | Create the GitHub repo with all the extras, without asking      |
 | `--no-github`     | Skip the GitHub step                                            |
+| `--no-pages`      | With GitHub: don't enable Pages (the deploy job will fail)      |
+| `--no-dependabot` | With GitHub: don't enable Dependabot security updates           |
+| `--no-protect`    | With GitHub: don't add the rulesets to `main`                   |
 | `-y`, `--yes`     | Accept defaults; skips GitHub unless `--github` is given        |
 
 ## What's in a new app

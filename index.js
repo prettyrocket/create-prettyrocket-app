@@ -64,8 +64,12 @@ Options:
   --title <title>   App title (default: from the directory name)
   --no-install      Skip npm install (also skips GitHub: CI needs the lockfile)
   --no-git          Skip git init and the initial commit
-  --github          Create a public GitHub repo and enable Pages without asking
+  --github          Create a public GitHub repo (with Pages, Dependabot and branch
+                    protection) without asking
   --no-github       Skip the GitHub step
+  --no-pages        With the GitHub step: don't enable GitHub Pages
+  --no-dependabot   With the GitHub step: don't enable Dependabot security updates
+  --no-protect      With the GitHub step: don't add rulesets to main
   -y, --yes         Accept defaults; skips GitHub unless --github is given
   -h, --help        Show this help
 `;
@@ -86,6 +90,9 @@ try {
       install: { type: 'boolean', default: true },
       git: { type: 'boolean', default: true },
       github: { type: 'boolean' },
+      pages: { type: 'boolean' },
+      dependabot: { type: 'boolean' },
+      protect: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -327,16 +334,33 @@ const ghReady =
 if (github && !ghReady) {
   fail('--github needs the GitHub CLI logged in to github.com (run `gh auth login`).');
 }
+// Each GitHub extra: an explicit flag wins; --github alone means all of them;
+// when the user was asked about the repo, ask about each extra too.
+const askAboutExtras = github === undefined && ghReady && !opts.yes;
 if (github === undefined) {
   github =
-    ghReady &&
-    !opts.yes &&
+    askAboutExtras &&
     unwrap(
       await p.confirm({
-        message: `Create a public GitHub repo "${name}" and enable GitHub Pages?`,
+        message: `Create a public GitHub repo "${name}"?`,
         initialValue: false,
       }),
     );
+}
+const extras = { pages: opts.pages, dependabot: opts.dependabot, protect: opts.protect };
+const EXTRA_QUESTIONS = {
+  pages: 'Enable GitHub Pages and deploy the site?',
+  dependabot: 'Enable Dependabot security updates?',
+  protect: 'Protect main (no delete or force-push; PRs from others need passing CI)?',
+};
+for (const key of Object.keys(extras)) {
+  if (!github) {
+    extras[key] = false;
+  } else if (extras[key] === undefined) {
+    extras[key] = askAboutExtras
+      ? unwrap(await p.confirm({ message: EXTRA_QUESTIONS[key], initialValue: true }))
+      : true;
+  }
 }
 
 // --- Scaffold --------------------------------------------------------------
@@ -469,35 +493,43 @@ if (github && !(committed && installed)) {
       return result;
     };
 
-    s.message('Enabling GitHub Pages and security updates');
-    const pages = await api('Enable Pages', [
-      '-X',
-      'POST',
-      `repos/${repo}/pages`,
-      '-f',
-      'build_type=workflow',
-      '-q',
-      '.html_url',
-    ]);
-    await api('Enable vulnerability alerts', ['-X', 'PUT', `repos/${repo}/vulnerability-alerts`]);
-    await api('Enable Dependabot security updates', [
-      '-X',
-      'PUT',
-      `repos/${repo}/automated-security-fixes`,
-    ]);
+    let pages;
+    if (extras.pages) {
+      s.message('Enabling GitHub Pages');
+      pages = await api('Enable Pages', [
+        '-X',
+        'POST',
+        `repos/${repo}/pages`,
+        '-f',
+        'build_type=workflow',
+        '-q',
+        '.html_url',
+      ]);
+    }
+    if (extras.dependabot) {
+      s.message('Enabling Dependabot security updates');
+      await api('Enable vulnerability alerts', ['-X', 'PUT', `repos/${repo}/vulnerability-alerts`]);
+      await api('Enable Dependabot security updates', [
+        '-X',
+        'PUT',
+        `repos/${repo}/automated-security-fixes`,
+      ]);
+    }
 
     s.message('Pushing to GitHub');
     const pushed = await run('git', ['push', '-u', 'origin', 'main'], targetDir);
     if (!pushed.ok) warnings.push(`git push: ${pushed.output}`);
 
     // After the push: the first push creates main, which the rulesets target.
-    s.message('Protecting the main branch');
-    for (const ruleset of RULESETS) {
-      await api(
-        `Add ruleset "${ruleset.name}"`,
-        ['-X', 'POST', `repos/${repo}/rulesets`, '--input', '-'],
-        JSON.stringify(ruleset),
-      );
+    if (extras.protect) {
+      s.message('Protecting the main branch');
+      for (const ruleset of RULESETS) {
+        await api(
+          `Add ruleset "${ruleset.name}"`,
+          ['-X', 'POST', `repos/${repo}/rulesets`, '--input', '-'],
+          JSON.stringify(ruleset),
+        );
+      }
     }
 
     if (warnings.length) {
@@ -507,7 +539,12 @@ if (github && !(committed && installed)) {
     } else {
       s.stop(`Created https://github.com/${repo}`);
       // GitHub reports the real URL (e.g. root for <owner>.github.io repos).
-      pagesUrl = pages.stdout;
+      pagesUrl = pages?.stdout;
+      if (!extras.pages) {
+        p.log.info(
+          'GitHub Pages is off, so the "deploy" job in .github/workflows/deploy.yml will fail until you enable it (Settings → Pages → GitHub Actions).',
+        );
+      }
     }
   }
 }
