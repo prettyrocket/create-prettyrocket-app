@@ -23,7 +23,7 @@ my-new-app/                     ← what the CLI creates: you build your app her
 
 ## Making a new app
 
-**Once this is published to npm**, from the folder where you keep projects:
+From the folder where you keep projects:
 
 ```sh
 npm create prettyrocket-app@latest my-app
@@ -48,7 +48,8 @@ an app title and whether to create a GitHub repo, then:
 
 Then `cd my-app && npm run dev`, and see `my-app/README.md` for how the app is put together.
 
-**Before it's published** (or to try local changes), run the CLI straight from this repo:
+To try local changes before publishing them, run the CLI straight from a clone of this repo
+(after `npm install` there):
 
 ```sh
 node path/to/create-prettyrocket-app/index.js my-app
@@ -138,7 +139,7 @@ changes to it by hand if you want them there.
 
 ### Publishing
 
-First time only: `npm login`.
+Publish from an up-to-date `main`. Log in with `npm login` if `npm whoami` fails.
 
 Check the latest smoke run first: if it warns that an app was "installed without the 3-day
 cooldown", the template requires a version released in the last 3 days (usually after a manual
@@ -150,6 +151,8 @@ npm version minor     # patch for fixes, minor for template changes, major for b
 npm publish
 git push --follow-tags
 ```
+
+For the first release, skip `npm version` so it goes out as `0.1.0`.
 
 ### Commit style
 
