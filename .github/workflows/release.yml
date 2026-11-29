@@ -1,0 +1,53 @@
+# Pushing a version tag (what `npm version` creates) stages that version on npm.
+# It isn't installable until a maintainer approves it on npmjs.com with 2FA.
+# npm's trusted publisher settings name this file, so don't rename it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    uses: ./.github/workflows/smoke.yml
+    with:
+      require-cooldown: true
+
+  stage:
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lets npm verify this workflow run, so no npm token is stored anywhere.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history, for the check that the tag is on main.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          registry-url: https://registry.npmjs.org
+          # No caching in a job that can publish.
+          package-manager-cache: false
+
+      - name: Check the tag
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version $version."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME isn't on main."
+            exit 1
+          fi
+
+      # Staged publishing needs npm 11.15 or newer.
+      - run: npm install --global npm@^11.15.0
+      - run: npm stage publish

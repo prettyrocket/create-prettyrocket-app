@@ -130,29 +130,53 @@ changes to it by hand if you want them there.
 
 ### CI
 
-`.github/workflows/smoke.yml` runs on Ubuntu and Windows on every push and PR, and weekly:
+`.github/workflows/smoke.yml` runs on Ubuntu and Windows on every PR, every push to `main`,
+weekly, and before each release:
 
 1. Checks `template/` with its locked versions (lint, format, tests, build).
 2. Generates a fresh app with the CLI, the same way you would, and checks that too. The fresh
    app resolves the newest versions, so the weekly run tells you when an upstream release breaks
    new apps even if nothing here changed.
+3. Scaffolds into an existing empty repo.
+
+It doesn't exercise the GitHub step (creating the repo, Pages, Dependabot, rulesets), so try
+that by hand after changing it.
 
 ### Publishing
 
-Publish from an up-to-date `main`. Log in with `npm login` if `npm whoami` fails.
-
-Check the latest smoke run first: if it warns that an app was "installed without the 3-day
-cooldown", the template requires a version released in the last 3 days (usually after a manual
-bump). Wait until the warning clears before publishing. Then:
+From an up-to-date `main`:
 
 ```sh
-npm pack --dry-run    # check the file list: no node_modules, dist, or lockfile
-npm version minor     # patch for fixes, minor for template changes, major for breaking CLI changes
-npm publish
+npm version patch     # patch for fixes, minor for template changes, major for breaking CLI changes
 git push --follow-tags
 ```
 
-For the first release, skip `npm version` so it goes out as `0.1.0`.
+`npm version` bumps the version, commits it, and tags it. Pushing the tag runs
+`.github/workflows/release.yml`, which checks that the tag matches `package.json` and is on
+`main`, runs the smoke test, and **stages** the package on npm. Nobody can install it yet: open
+**Staged Packages** on [npmjs.com](https://www.npmjs.com/), review it, and click **Approve**
+(npm asks for your 2FA).
+
+The release fails if the template requires a version published in the last 3 days (usually after
+a manual bump). Once the 3 days have passed, re-run the failed jobs from the Actions tab.
+
+#### One-time setup
+
+The workflow signs in to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers/),
+so there's no token to store. On npmjs.com, open the package's **Settings → Trusted
+publishing**, choose **GitHub Actions**, and enter (all case-sensitive):
+
+| Field                | Value                                |
+| -------------------- | ------------------------------------ |
+| Organization or user | `prettyrocket`                       |
+| Repository           | `create-prettyrocket-app`            |
+| Workflow filename    | `release.yml`                        |
+| Environment name     | leave empty                          |
+| Allowed actions      | only `npm stage publish` (always on) |
+
+A new connection **expires unless it publishes successfully within 2 days**, so set it up when
+you're about to release. If it expires, delete it and add it again. npm doesn't check these
+values when you save them; a typo only shows up as a failed release.
 
 ### Commit style
 
