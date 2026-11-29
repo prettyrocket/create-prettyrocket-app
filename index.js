@@ -15,9 +15,10 @@ const RESERVED_NAMES = new Set(['node_modules', 'favicon.ico']);
 // Dependencies must be at least this old, matching Dependabot's cooldown.
 const COOLDOWN_DAYS = 3;
 
-// Rulesets for the new repo's main branch. The owner (admin role, id 5) can
-// push directly; everyone else's changes need a PR whose CI passed. Nobody,
-// the owner included, can delete or force-push main.
+// Rulesets for the new repo's main branch. Every change goes through a PR whose
+// CI passed. The owner (admin role, id 5) can merge their own PR even if it
+// didn't, but can't push to main directly, so tools using the owner's login
+// can't either. Nobody, the owner included, can delete or force-push main.
 const RULESETS = [
   {
     name: 'Protect main',
@@ -30,7 +31,7 @@ const RULESETS = [
     name: 'Require CI',
     target: 'branch',
     enforcement: 'active',
-    bypass_actors: [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }],
+    bypass_actors: [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'pull_request' }],
     conditions: { ref_name: { include: ['~DEFAULT_BRANCH'], exclude: [] } },
     rules: [
       {
@@ -351,7 +352,7 @@ const extras = { pages: opts.pages, dependabot: opts.dependabot, protect: opts.p
 const EXTRA_QUESTIONS = {
   pages: 'Enable GitHub Pages and deploy the site?',
   dependabot: 'Enable Dependabot security updates?',
-  protect: 'Protect main (no delete or force-push; PRs from others need passing CI)?',
+  protect: 'Protect main (no delete or force-push; changes go through a PR)?',
 };
 for (const key of Object.keys(extras)) {
   if (!github) {
