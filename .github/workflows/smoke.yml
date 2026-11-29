@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Run by release.yml before it publishes.
+  workflow_call:
+    inputs:
+      require-cooldown:
+        description: Fail if the template requires versions inside the 3-day cooldown
+        type: boolean
+        default: false
   # Weekly, because new apps resolve the newest versions in the template's
   # ranges: this catches an upstream release breaking fresh scaffolds.
   schedule:
@@ -47,6 +54,8 @@ jobs:
           npm run build
 
       - name: Scaffold a fresh app
+        env:
+          REQUIRE_COOLDOWN: ${{ inputs.require-cooldown }}
         run: |
           npm ci
           npm run format:check
@@ -54,9 +63,14 @@ jobs:
           git config --global user.email "smoke-test@users.noreply.github.com"
           node index.js "$RUNNER_TEMP/smoke-app" --yes --no-github --title "Smoke App" | tee scaffold.log
           # The CLI falls back to installing without its 3-day cooldown when the
-          # template requires newer versions. Fine for users, but don't publish then.
+          # template requires newer versions. Fine for users, but not for a release.
           if grep -q "Installed without the 3-day cooldown" scaffold.log; then
-            echo "::warning::The template requires versions published in the last 3 days; wait before publishing."
+            message="The template requires versions published in the last 3 days; wait before publishing."
+            if [ "$REQUIRE_COOLDOWN" = "true" ]; then
+              echo "::error::$message"
+              exit 1
+            fi
+            echo "::warning::$message"
           fi
 
       - name: Check scaffolded app (fresh versions)

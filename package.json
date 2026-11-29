@@ -20,7 +20,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "create-prettyrocket-app": "./index.js"
+    "create-prettyrocket-app": "index.js"
   },
   "files": [
     "index.js",

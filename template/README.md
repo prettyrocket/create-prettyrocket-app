@@ -104,12 +104,12 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, format check,
 tests, build, then deploy to GitHub Pages at `https://<user>.github.io/<repo>/`.
 Pull requests run the same checks without deploying.
 
-If the repo was created by create-prettyrocket-app, `main` has two rulesets
+If you let create-prettyrocket-app protect `main`, it has two rulesets
 (**Settings → Rules → Rulesets**): nobody can delete or force-push it, and
 changes need a PR whose `build` job passed. You, as the owner, can bypass that
 second one and push to `main` directly; everyone else, Dependabot included,
-waits for green CI. (If you skipped the CLI's GitHub step, the repo has none;
-add them under Settings → Rules.)
+waits for green CI. Otherwise the repo has none; add them there if you want
+them.
 If Pages isn't enabled yet: **Settings → Pages → Source: GitHub Actions**.
 
 How the pieces fit:
