@@ -43,8 +43,8 @@ an app title and whether to create a GitHub repo, then:
    - **GitHub Pages:** enabled before the push, so the first deploy starts right away; the site
      appears at `https://<user>.github.io/my-app/`.
    - **Dependabot security updates.**
-   - **Protecting `main`:** two rulesets, so nobody can delete or force-push it, and changes from
-     anyone but you need a PR that passes CI.
+   - **Protecting `main`:** two rulesets, so nobody can delete or force-push it, and changes need a
+     PR that passes CI. As the owner, you can still merge your own PR when it doesn't.
 
 Then `cd my-app && npm run dev`, and see `my-app/README.md` for how the app is put together.
 
