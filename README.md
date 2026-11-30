@@ -144,14 +144,28 @@ that by hand after changing it.
 
 ### Publishing
 
-From an up-to-date `main`:
+First, bump the version in a pull request:
 
 ```sh
-npm version patch     # patch for fixes, minor for template changes, major for breaking CLI changes
-git push --follow-tags
+git switch main
+git pull
+git switch -c release
+npm version patch --no-git-tag-version   # patch for fixes, minor for template changes, major for breaking CLI changes
+git commit -am "Release the next version"
+git push -u origin release
+gh pr create --fill
 ```
 
-`npm version` bumps the version, commits it, and tags it. Pushing the tag runs
+Once it's merged, tag the updated `main` and push the tag, replacing `0.1.1` with the new version:
+
+```sh
+git switch main
+git pull
+git tag -a v0.1.1 -m v0.1.1
+git push origin v0.1.1
+```
+
+Pushing the tag runs
 `.github/workflows/release.yml`, which checks that the tag matches `package.json` and is on
 `main`, runs the smoke test, and **stages** the package on npm. Nobody can install it yet: open
 **Staged Packages** on [npmjs.com](https://www.npmjs.com/), review it, and click **Approve**
@@ -180,6 +194,6 @@ values when you save them; a typo only shows up as a failed release.
 
 ### Commit style
 
-History is kept as one commit per area (lint/format, theme, routing, data, deploy, CLI, …). To
-tweak an area, commit with `git commit --fixup=<that commit>` and fold it in with
-`git rebase -i --autosquash --root` before pushing.
+Changes reach `main` through a pull request whose smoke test passed; its rulesets block direct
+pushes and force-pushes. Keep each commit to one area (lint/format, theme, routing, data,
+deploy, CLI, …).

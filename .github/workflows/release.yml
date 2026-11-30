@@ -1,4 +1,4 @@
-# Pushing a version tag (what `npm version` creates) stages that version on npm.
+# Pushing a version tag (v1.2.3) stages that version on npm.
 # It isn't installable until a maintainer approves it on npmjs.com with 2FA.
 # npm's trusted publisher settings name this file, so don't rename it.
 name: Release
