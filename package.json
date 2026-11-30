@@ -1,6 +1,6 @@
 {
   "name": "create-prettyrocket-app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Scaffold a Vite + React + TypeScript + MUI web app, ready for GitHub Pages.",
   "keywords": [
     "create",
